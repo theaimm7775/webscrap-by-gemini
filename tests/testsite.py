@@ -190,6 +190,7 @@ class ProxyHandler(http.server.BaseHTTPRequestHandler):
 class _Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    request_queue_size = 512
 
 
 def serve(handler=Handler, port=0):
