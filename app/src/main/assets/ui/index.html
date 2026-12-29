@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self' about:">
+<title>Web Scrap</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="appbar">
+  <button class="icon-btn" id="backBtn" data-action="back" hidden aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <h1 id="title">Web Scrap</h1>
+  <button class="netchip" id="netchip" data-action="tab" data-arg="network"><i></i><span>Direct</span></button>
+</header>
+
+<main id="main">
+
+<!-- HOME -->
+<section class="screen" id="screen-home">
+  <div class="card">
+    <label class="field"><span>Websites to scrape</span>
+      <textarea id="newSites" rows="2" placeholder="example.com&#10;one address per line" autocapitalize="off" spellcheck="false"></textarea></label>
+    <div class="seg" id="newRender" data-value="auto">
+      <button data-v="auto">Auto</button><button data-v="always">Browser</button><button data-v="off">HTTP only</button><button data-v="wayback">Wayback</button>
+    </div>
+    <div class="row">
+      <label class="field inline"><span>Page limit</span><input id="newLimit" type="number" min="1" max="20000" value="50" inputmode="numeric"></label>
+      <label class="check"><input type="checkbox" id="newFast"><span>Fast mode</span></label>
+    </div>
+    <button class="btn primary block" data-action="startJob">Start scraping</button>
+  </div>
+  <div class="needs-user"></div>
+  <button class="btn block danger-btn" data-action="stopAll" id="stopAll" hidden>Stop all running work</button>
+  <div class="meters" id="meters"></div>
+  <div id="homeTasks"></div>
+  <h2>Jobs</h2>
+  <div id="jobs"></div>
+</section>
+
+<!-- TOOLS -->
+<section class="screen" id="screen-tools" hidden>
+  <div class="seg tabs" id="toolTabs" data-value="scan">
+    <button data-v="grab">Fast Grab</button><button data-v="scan">Deep scan</button><button data-v="stories">Stories</button><button data-v="inspect">Inspect</button>
+  </div>
+
+  <div data-tool="grab" hidden>
+    <div class="card">
+      <label class="field"><span>Addresses (one per line, or a pattern like site.com/page/{n})</span>
+        <textarea id="gUrls" rows="5" placeholder="site.com/one&#10;site.com/two" autocapitalize="off" spellcheck="false"></textarea></label>
+      <label class="btn small filebtn">Import a file (any size)<input type="file" data-fill="gUrls"></label>
+      <div id="gFile" class="row" hidden><span class="grow muted url" id="gFileName"></span><button class="btn small" data-action="clearGrabImport">Remove</button></div>
+      <div class="row">
+        <label class="field inline"><span>Browsers</span><input id="gBrowsers" type="number" min="1" max="64" value="4" inputmode="numeric"></label>
+        <label class="field inline"><span>Pages each</span><input id="gTabs" type="number" min="1" max="256" value="5" inputmode="numeric"></label>
+      </div>
+      <div class="row">
+        <label class="field inline"><span>Mode</span><select id="gMode"><option value="auto">Auto: download, browser only where needed</option><option value="fast">Fastest: download only, no scripts</option><option value="browser">Browser: render every page</option></select></label>
+        <label class="field inline"><span>HTTP client</span><select id="gEngine"><option value="auto">Automatic</option><option value="okhttp">OkHttp (HTTP/2)</option><option value="curl">cURL (HTTP/2)</option><option value="requests">Python requests</option></select></label>
+      </div>
+      <div class="row">
+        <button class="btn primary grow" data-action="grabStart">Grab all to ZIP</button>
+        <button class="btn" data-action="grabStop" id="gStop" hidden>Stop</button>
+      </div>
+    </div>
+    <div class="needs-user"></div>
+    <div id="gSummary"></div>
+    <div class="card">
+      <h3>Speed test</h3>
+      <p class="muted">Progressively scales HTTP and browser concurrency until real device limits (RAM, thermals, or errors) are reached. Records CPU, RAM, and temperature on every step. Only zero-loss settings are recommended.</p>
+      <button class="btn block" data-action="speedStart">Measure my phone</button>
+      <div id="gSpeed"></div>
+    </div>
+    <details class="card">
+      <summary>Command line</summary>
+      <div class="row"><input id="gCmd" type="text" class="grow" placeholder="grab 8x20 browser" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="btn" data-action="grabCommand">Run</button></div>
+      <pre id="gOut" class="log">Type help to see the commands.</pre>
+    </details>
+  </div>
+
+  <div data-tool="scan">
+    <div class="card">
+      <label class="field"><span>Website to scan</span><input id="scanSite" type="url" placeholder="example.com" autocapitalize="off" spellcheck="false"></label>
+      <div class="row">
+        <label class="field inline"><span>Max pages</span><input id="scanPages" type="number" min="1" max="5000" value="150" inputmode="numeric"></label>
+        <label class="field inline"><span>Engine</span><select id="scanRender"><option value="auto">Auto</option><option value="always">Browser (fast)</option><option value="full">Browser: render every page</option><option value="off">HTTP only</option><option value="wayback">Wayback</option></select></label>
+      </div>
+      <label class="check"><input type="checkbox" id="scanSame" checked><span>Stay on this site</span></label>
+      <label class="check"><input type="checkbox" id="scanAssets" checked><span>Look inside CSS, JavaScript and feeds</span></label>
+      <label class="check"><input type="checkbox" id="scanArchives" checked><span>Use web archives and certificate logs</span></label>
+      <div class="row">
+        <button class="btn primary grow" data-action="startScan">Scan</button>
+        <button class="btn" data-action="stopScan" id="scanStop" hidden>Stop</button>
+      </div>
+    </div>
+    <div id="scanSummary"></div>
+    <div id="scanResults" hidden>
+      <div class="card">
+        <h3>Download by type</h3>
+        <div id="scanTypes" class="chips"></div>
+        <div class="row">
+          <label class="field inline"><span>Up to</span><input id="scanLimit" type="number" min="1" max="20000" value="200" inputmode="numeric"></label>
+          <button class="btn primary grow" data-action="downloadTypes">Download selected</button>
+        </div>
+        <div class="row wrap">
+          <span class="muted">Export list</span>
+          <button class="btn small" data-action="scanExport" data-arg="txt">TXT</button>
+          <button class="btn small" data-action="scanExport" data-arg="csv">CSV</button>
+          <button class="btn small" data-action="scanExport" data-arg="json">JSON</button>
+        </div>
+      </div>
+      <details class="card" id="scanDetailsBox">
+        <summary>All found addresses</summary>
+        <input id="dQ" type="search" placeholder="Filter by text">
+        <div class="row">
+          <select id="dCat"></select><select id="dSrc"></select><select id="dExt"></select>
+        </div>
+        <div id="dList"></div>
+        <div class="row pager"><button class="btn small" data-action="dPrev">Previous</button><span id="dInfo" class="muted"></span><button class="btn small" data-action="dNext">Next</button></div>
+      </details>
+    </div>
+  </div>
+
+  <div data-tool="stories" hidden>
+    <div class="card">
+      <label class="field"><span>List or story addresses</span>
+        <textarea id="bUrls" rows="4" placeholder="Paste addresses, a JSON/CSV export, or a pattern like site.com/page/{n}" autocapitalize="off" spellcheck="false"></textarea></label>
+      <label class="btn small filebtn">Import a file<input type="file" data-fill="bUrls"></label>
+      <div id="bFile" class="row" hidden><span class="grow muted url" id="bFileName"></span><button class="btn small" data-action="clearImport">Remove</button></div>
+      <div class="row">
+        <label class="field inline"><span>Pages up to</span><input id="bUpto" type="number" min="0" value="0" inputmode="numeric"></label>
+        <label class="field inline"><span>Input is</span><select id="bKind"><option value="auto">Auto detect</option><option value="list">List pages</option><option value="story">Story pages</option></select></label>
+      </div>
+      <div class="row">
+        <label class="field inline"><span>Engine</span><select id="bRender"><option value="auto">Auto</option><option value="fast_grab">Fast Grab (max speed HTTP)</option><option value="always">Browser (fast)</option><option value="full">Browser: render every page</option><option value="off">HTTP only</option><option value="wayback">Wayback</option></select></label>
+        <label class="field inline"><span>Parallel</span><input id="bWorkers" type="number" min="1" max="4096" value="16" inputmode="numeric"></label>
+      </div>
+      <div class="row">
+        <label class="field inline"><span>Min. words</span><input id="bMin" type="number" min="1" value="80" inputmode="numeric"></label>
+        <label class="field inline"><span>Delay per site (s)</span><input id="bDelay" type="number" min="0" max="30" step="0.05" value="0" inputmode="decimal"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="bFollow" checked><span>Follow “next page” links</span></label>
+      <label class="check"><input type="checkbox" id="bLinks"><span>Links only: stop after the last list page, do not open the stories</span></label>
+      <label class="check"><input type="checkbox" id="bSame" checked><span>Skip stories on other domains</span></label>
+      <label class="check"><input type="checkbox" id="bExtract" checked><span>Extract story text (off: keep HTML only)</span></label>
+      <label class="check"><input type="checkbox" id="bNoHtml"><span>Don't save HTML (keep extracted text & metadata only)</span></label>
+      <label class="check"><input type="checkbox" id="bSave"><span>Save the finished set to Hugging Face (encrypted)</span></label>
+      <div class="row">
+        <button class="btn primary grow" data-action="bulkStart">Extract stories</button>
+        <button class="btn" data-action="bulkStop" id="bStop" hidden>Stop</button>
+        <button class="btn" data-action="bulkRetry" id="bRetry" hidden>Resume / retry</button>
+      </div>
+    </div>
+    <div class="needs-user"></div>
+    <div id="bSummary"></div>
+    <button class="btn primary block" data-action="bulkExtract" id="bExtractNow" hidden>Now extract these stories</button>
+    <div id="bResults" hidden>
+      <div class="card">
+        <h3>Export</h3>
+        <div class="row">
+          <select id="bFmt" class="grow">
+            <optgroup label="Stories"><option value="jsonl">JSONL</option><option value="json">JSON</option><option value="csv">CSV</option><option value="txt">Plain text</option><option value="parquet">Parquet</option><option value="zip">ZIP of text files</option><option value="zip_json">ZIP of JSON files</option><option value="zip_csv">ZIP of CSV files</option></optgroup>
+            <optgroup label="AI training"><option value="train">Training JSONL</option><option value="train_parquet">Training Parquet</option></optgroup>
+            <optgroup label="Lists"><option value="manifest_csv">Story list CSV</option><option value="manifest_json">Story list JSON</option><option value="manifest_jsonl">Story list JSONL</option><option value="manifest_txt">Story links</option><option value="pages_csv">Page list CSV</option><option value="pages_json">Page list JSON</option><option value="pages_txt">Page links</option></optgroup>
+            <optgroup label="Original HTML"><option value="html">All HTML (ZIP)</option><option value="html_story">Story HTML (ZIP)</option><option value="html_list">List HTML (ZIP)</option></optgroup>
+          </select>
+          <button class="btn primary" data-action="bulkExport">Export</button>
+        </div>
+      </div>
+      <details class="card" id="bItemsBox">
+        <summary>Stories and links</summary>
+        <div class="row">
+          <select id="bStatus"><option value="">All</option><option value="done">Done</option><option value="pending">Pending</option><option value="failed">Failed</option><option value="skipped">Too short</option><option value="duplicate">Duplicate</option><option value="external">External</option></select>
+          <input id="bFind" type="search" placeholder="Search" class="grow">
+        </div>
+        <div id="bList"></div>
+        <div class="row pager"><button class="btn small" data-action="bPrev">Previous</button><span id="bInfo" class="muted"></span><button class="btn small" data-action="bNext">Next</button></div>
+      </details>
+    </div>
+  </div>
+
+  <div data-tool="inspect" hidden>
+    <div class="card">
+      <label class="field"><span>Address</span><input id="iUrl" type="url" placeholder="site.com/article" autocapitalize="off" spellcheck="false"></label>
+      <label class="field"><span>Engine</span><select id="iRender"><option value="auto">Auto</option><option value="always">Browser (fast)</option><option value="full">Browser: render every page</option><option value="off">HTTP only</option><option value="wayback">Wayback</option></select></label>
+      <div class="row wrap">
+        <button class="btn primary" data-action="inspect">Read page</button>
+        <button class="btn" data-action="sitemap">Sitemap and feeds</button>
+        <button class="btn" data-action="openSite">Open in browser</button>
+        <button class="btn" data-action="capture" data-arg="png">Screenshot</button>
+        <button class="btn" data-action="capture" data-arg="pdf">Save as PDF</button>
+      </div>
+    </div>
+    <div id="iResult"></div>
+  </div>
+</section>
+
+<!-- LIBRARY -->
+<section class="screen" id="screen-library" hidden>
+  <div class="row">
+    <input id="libFind" type="search" placeholder="Search files" class="grow">
+    <button class="btn" data-action="libRefresh">Refresh</button>
+  </div>
+  <p class="muted" id="libInfo"></p>
+  <div id="tree"></div>
+</section>
+
+<!-- NETWORK -->
+<section class="screen" id="screen-network" hidden>
+  <div class="card" id="netStatus"></div>
+  <div class="card">
+    <h3>Smart connect</h3>
+    <p class="muted">Tries your imported servers, then free proxies, then Tor or WARP.</p>
+    <div class="row">
+      <select id="smartCountry" class="grow"></select>
+      <button class="btn primary" data-action="smart">Connect</button>
+    </div>
+    <label class="check"><input type="checkbox" id="killSwitch"><span>Kill switch: block all scraping if the connection drops</span></label>
+  </div>
+  <h2>Providers</h2>
+  <div id="providers"></div>
+  <div class="card">
+    <h3>Best exit for a site</h3>
+    <div class="row"><input id="bestDomain" type="url" placeholder="site.com" class="grow"><button class="btn" data-action="bestExit">Check</button></div>
+    <p class="muted" id="bestOut"></p>
+  </div>
+  <p class="muted" id="bypass"></p>
+</section>
+
+<!-- SETTINGS -->
+<section class="screen" id="screen-settings" hidden>
+  <div id="settingsMenu" class="menu"></div>
+
+  <div class="subpage" data-page="appearance" hidden>
+    <div class="card">
+      <div class="label">Theme</div>
+      <div class="seg" id="themeSeg"><button data-v="system">System</button><button data-v="light">Light</button><button data-v="dark">Dark</button><button data-v="amoled">AMOLED</button></div>
+      <div class="label">Accent colour</div>
+      <div class="swatches" id="accentSeg"><button data-v="green" aria-label="green"></button><button data-v="blue" aria-label="blue"></button><button data-v="violet" aria-label="violet"></button><button data-v="orange" aria-label="orange"></button><button data-v="rose" aria-label="rose"></button></div>
+      <div class="label">Text size</div>
+      <div class="seg" id="sizeSeg"><button data-v="small">Small</button><button data-v="normal">Normal</button><button data-v="large">Large</button></div>
+      <div class="label">Layout</div>
+      <div class="seg" id="densitySeg"><button data-v="comfortable">Comfortable</button><button data-v="compact">Compact</button></div>
+      <label class="check"><input type="checkbox" id="keepAwake"><span>Keep the screen on while the app is open</span></label>
+    </div>
+  </div>
+
+  <div class="subpage" data-page="engine" hidden>
+    <div class="card">
+      <label class="field"><span>HTTP client</span><select data-cfg="http_client"><option value="auto">Automatic</option><option value="okhttp">OkHttp (HTTP/2, fast)</option><option value="curl">cURL (curl_cffi)</option><option value="requests">Python requests</option></select></label>
+      <label class="field"><span>Default render mode</span><select data-cfg="render_default"><option value="auto">Auto: browser only when needed</option><option value="always">Browser (fast)</option><option value="full">Browser: render every page</option><option value="off">HTTP only</option><option value="wayback">Internet Archive copy</option></select></label>
+      <label class="check"><input type="checkbox" data-cfg="browser_session"><span>When a site refuses plain downloads, continue inside a browser session (same cookies, parallel)</span></label>
+      <label class="check"><input type="checkbox" data-cfg="warm_up"><span>Visit the homepage first, like a normal visitor</span></label>
+      <label class="check"><input type="checkbox" data-cfg="block_images"><span>Skip images and fonts in the browser</span></label>
+      <label class="field"><span>Page timeout in seconds</span><input type="number" data-cfg="browser_timeout" min="10" max="120" inputmode="numeric"></label>
+      <label class="field"><span>Scroll steps for lazy-loaded content</span><input type="number" data-cfg="scroll_steps" min="0" max="20" inputmode="numeric"></label>
+      <label class="field"><span>Custom user agent (empty: default)</span><input type="text" data-cfg="user_agent" autocapitalize="off" spellcheck="false"></label>
+      <button class="btn" data-action="browserTest">Start the browser engine</button>
+    </div>
+  </div>
+
+  <div class="subpage" data-page="performance" hidden>
+    <div class="card">
+      <label class="field"><span>Parallel downloads</span><input type="number" data-cfg="workers" min="1" max="4096" inputmode="numeric"></label>
+      <label class="field"><span>Delay between requests to one site (s)</span><input type="number" data-cfg="delay" min="0" max="30" step="0.05" inputmode="decimal"></label>
+      <p class="muted">0: as fast as the site allows. The app still slows down by itself when a site answers “too many requests”, and keeps to a delay its robots.txt asks for.</p>
+      <label class="field"><span>Browsers</span><input type="number" data-cfg="browsers" min="1" max="64" inputmode="numeric"></label>
+      <label class="field"><span>Tabs per browser</span><input type="number" data-cfg="tabs" min="1" max="256" inputmode="numeric"></label>
+      <p class="muted" id="tabInfo"></p>
+      <label class="field"><span>Memory budget (MB)</span><input type="number" data-cfg="memory_budget_mb" min="256" max="16384" step="100" inputmode="numeric"></label>
+      <p class="muted">Dynamic backpressure only engages if memory runs critically low (&lt;250 MB free) or a renderer crashes.</p>
+      <label class="check"><input type="checkbox" data-cfg="spread_proxies"><span>Spread parallel work over all saved proxies, so it leaves from different IP addresses</span></label>
+      <p class="muted">Works while a proxy is connected on the Network tab. Each browser then uses its own proxy too (proxies with a password: HTTP ones only).</p>
+    </div>
+  </div>
+
+  <div class="subpage" data-page="checks" hidden>
+    <div class="card">
+      <h3>Bot checks</h3>
+      <label class="field"><span>Seconds to wait for a check page to let the browser through (0: do not wait)</span><input type="number" data-cfg="challenge_wait" min="0" max="60" inputmode="numeric"></label>
+      <label class="check"><input type="checkbox" data-cfg="challenge_ask"><span>Let me handle checks that need a person: pause and wait up to 10 minutes while I pass it under “Open site” (off: skip the page)</span></label>
+      <label class="check"><input type="checkbox" data-cfg="archive_fallback"><span>When a page stays blocked, take the Internet Archive copy (it may be old)</span></label>
+    </div>
+    <div class="card">
+      <h3>robots.txt</h3>
+      <label class="check"><input type="checkbox" data-cfg="obey_robots"><span>Respect the site's robots.txt rules (recommended)</span></label>
+      <p class="muted">Switch off only for your own sites or with the owner's permission. Sites often block visitors who ignore these rules.</p>
+    </div>
+  </div>
+
+  <div class="subpage" data-page="output" hidden>
+    <div class="card">
+      <label class="check"><input type="checkbox" data-cfg="redact_pii"><span>Remove e-mail addresses, phone numbers and other personal data</span></label>
+      <label class="check"><input type="checkbox" data-cfg="include_pages_in_rag"><span>Include ordinary pages in the AI chunks</span></label>
+      <label class="field"><span>Chunk size (tokens)</span><input type="number" data-cfg="rag_chunk_tokens" min="128" max="4096" inputmode="numeric"></label>
+      <label class="field"><span>Chunk overlap (tokens)</span><input type="number" data-cfg="rag_overlap_tokens" min="0" max="512" inputmode="numeric"></label>
+      <label class="field"><span>Minimum quality score (0–100)</span><input type="number" data-cfg="rag_min_quality" min="0" max="100" inputmode="numeric"></label>
+    </div>
+  </div>
+
+  <div class="subpage" data-page="storage" hidden>
+    <div class="card" id="storageInfo"></div>
+    <div class="card">
+      <h3>Hugging Face</h3>
+      <p class="muted" id="hfStatus"></p>
+      <label class="field"><span>Access token (write)</span><input type="password" id="hfToken" placeholder="hf_…" autocapitalize="off" spellcheck="false" autocomplete="off"></label>
+      <label class="field"><span>Private dataset name</span><input type="text" data-cfg="hf_repo" placeholder="webscrap-data" autocapitalize="off" spellcheck="false"></label>
+      <div class="row"><button class="btn primary grow" data-action="hfSave">Connect</button><button class="btn" data-action="hfForget">Disconnect</button></div>
+      <label class="field"><span>Where to keep new files</span><select data-cfg="storage_mode"><option value="local">Phone only</option><option value="both">Phone and Hugging Face</option><option value="hf">Hugging Face only (saves space)</option></select></label>
+      <div class="row wrap"><button class="btn" data-action="sync" data-arg="keep">Upload phone files</button><button class="btn" data-action="sync" data-arg="offload">Upload and free space</button></div>
+      <p class="muted">The token and key are locked with the phone's keystore. The dataset is kept private.</p>
+    </div>
+    <div class="card">
+      <h3>Encryption key</h3>
+      <p class="muted" id="keyStatus"></p>
+      <label class="field"><span>Your key or passphrase (8 characters or more)</span><input type="password" id="hfKey" autocapitalize="off" spellcheck="false" autocomplete="off"></label>
+      <div class="row"><button class="btn primary grow" data-action="keySave">Save key</button><button class="btn" data-action="keyForget">Forget key</button></div>
+      <p class="muted">Everything uploaded to Hugging Face, file names included, is encrypted on this phone (AES-256) with your key. Nothing is uploaded without one. Keep a copy of the key somewhere safe: without it the uploaded data cannot be read by anyone, and there is no reset.</p>
+    </div>
+  </div>
+
+  <div class="subpage" data-page="network" hidden>
+    <div class="card">
+      <label class="check"><input type="checkbox" data-cfg="auto_heal"><span>Reconnect a dropped tunnel and rotate dead proxies automatically</span></label>
+      <label class="check"><input type="checkbox" data-cfg="vpn_hold"><span>While the VPN/proxy is down, wait for it instead of using my own address</span></label>
+      <p class="muted">A connection you switch on stays on, also after the app is closed and opened again, until you disconnect it.</p>
+      <p class="muted">Servers, imports and the kill switch are on the Network tab. Connections apply to this app only.</p>
+    </div>
+  </div>
+
+  <div class="subpage" data-page="notify" hidden>
+    <div class="card">
+      <label class="check"><input type="checkbox" data-cfg="notify"><span>Notify me when work finishes</span></label>
+      <label class="field"><span>Webhook address (https)</span><input type="password" data-secret="webhook_url" autocapitalize="off" autocomplete="off"></label>
+      <label class="field"><span>Webhook type</span><select data-cfg="webhook_type"><option value="json">JSON</option><option value="discord">Discord</option><option value="slack">Slack</option></select></label>
+      <label class="field"><span>Telegram bot token</span><input type="password" data-secret="telegram_token" autocapitalize="off" autocomplete="off"></label>
+      <label class="field"><span>Telegram chat ID</span><input type="text" data-secret="telegram_chat" autocapitalize="off" autocomplete="off"></label>
+      <div class="row"><button class="btn primary grow" data-action="saveSecrets">Save</button><button class="btn" data-action="clearSecrets">Clear</button><button class="btn" data-action="testHook">Send test</button></div>
+    </div>
+  </div>
+
+  <div class="subpage" data-page="background" hidden>
+    <div class="card" id="deviceStatus"></div>
+    <div class="card">
+      <h3>So long jobs are not stopped</h3>
+      <ol class="steps">
+        <li>Allow notifications, so Android keeps the running task visible.</li>
+        <li>Set battery use to unrestricted.</li>
+        <li>On iQOO and vivo phones also open Settings → Battery → Background power consumption and allow Web Scrap.</li>
+        <li>In the recent apps list, lock Web Scrap so it is not swiped away.</li>
+      </ol>
+      <div class="row wrap"><button class="btn" data-action="askNotify">Allow notifications</button><button class="btn" data-action="askBattery">Battery: unrestricted</button><button class="btn" data-action="appSettings">App settings</button></div>
+    </div>
+  </div>
+
+  <div class="subpage" data-page="privacy" hidden>
+    <div class="card">
+      <label class="check"><input type="checkbox" data-cfg="polite_bot"><span>Identify as a bot (WebScrapBot) instead of a normal browser</span></label>
+      <label class="field"><span>Contact shown to site owners</span><input type="text" data-cfg="bot_contact" placeholder="you@example.com" autocapitalize="off"></label>
+      <p class="muted">Addresses inside your phone and local network are never fetched.</p>
+      <button class="btn" data-action="forgetSites">Forget site sessions and cookies</button>
+    </div>
+  </div>
+
+  <div class="subpage" data-page="logs" hidden>
+    <div class="card"><h3>Engines in this build</h3><div id="engines"></div></div>
+    <div class="card"><h3>Activity log</h3><pre id="logs" class="log"></pre><button class="btn" data-action="exportLogs">Save log file</button></div>
+  </div>
+
+  <div class="subpage" data-page="about" hidden>
+    <div class="card">
+      <h3>Web Scrap <span id="version" class="muted"></span></h3>
+      <p>A web scraper and archiver that runs entirely on this phone. No computer or server is involved.</p>
+      <p class="muted">Uses Python (Chaquopy), Android System WebView, OkHttp, trafilatura, sing-box, wireproxy and Tor. Only collect content you are allowed to use, and follow each site's terms.</p>
+    </div>
+  </div>
+
+  <div class="subpage" data-page="danger" hidden>
+    <div class="card danger">
+      <h3>Delete everything</h3>
+      <p>Removes all jobs, scans and extracted files from this phone, and the job folders in your Hugging Face dataset if syncing is on.</p>
+      <label class="check"><input type="checkbox" id="keepToken" checked><span>Keep the Hugging Face token</span></label>
+      <label class="check"><input type="checkbox" id="keepKey" checked><span>Keep the encryption key</span></label>
+      <label class="check"><input type="checkbox" id="backupFirst"><span>First take a full backup and upload it to Hugging Face (encrypted), then delete from the phone</span></label>
+      <p class="muted">With a backup, nothing is deleted unless every file is confirmed on Hugging Face, and the dataset is not touched by the delete. Without your key the backup cannot be opened.</p>
+      <label class="field"><span>Type RESET to confirm</span><input type="text" id="resetWord" autocapitalize="characters" autocomplete="off"></label>
+      <button class="btn danger-btn block" data-action="reset">Delete all data</button>
+      <p class="muted" id="backupStatus"></p>
+    </div>
+    <div class="card">
+      <h3>Restore</h3>
+      <p class="muted">Brings back the newest complete backup from your Hugging Face dataset. Needs the same token and encryption key.</p>
+      <button class="btn block" data-action="restore">Restore the last backup</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<nav class="tabbar">
+  <button data-action="tab" data-arg="home" class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10"/></svg><span>Home</span></button>
+  <button data-action="tab" data-arg="tools"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Tools</span></button>
+  <button data-action="tab" data-arg="library"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span>Library</span></button>
+  <button data-action="tab" data-arg="network"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 7.8-8 9-4.6-1.2-8-4.5-8-9V6z"/></svg><span>Network</span></button>
+  <button data-action="tab" data-arg="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
+</nav>
+
+<div class="sheet-back" id="sheetBack" hidden><div class="sheet" role="dialog" aria-modal="true"><div class="sheet-head"><strong id="sheetTitle"></strong><button class="icon-btn" data-action="closeSheet" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="sheetBody"></div></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

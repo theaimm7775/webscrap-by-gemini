@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <application
+        android:name=".App"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme"
+        tools:targetApi="31">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".SiteActivity"
+            android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|density"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <service
+            android:name=".EngineService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started web crawling and downloading that must continue in the background" />
+        </service>
+
+        <!-- Extra browsers: each process has its own WebView renderer, so pages really load side by side. -->
+        <service
+            android:name=".RenderService$P1"
+            android:exported="false"
+            android:process=":render1" />
+        <service
+            android:name=".RenderService$P2"
+            android:exported="false"
+            android:process=":render2" />
+        <service
+            android:name=".RenderService$P3"
+            android:exported="false"
+            android:process=":render3" />
+        <service
+            android:name=".RenderService$P4"
+            android:exported="false"
+            android:process=":render4" />
+        <service
+            android:name=".RenderService$P5"
+            android:exported="false"
+            android:process=":render5" />
+        <service
+            android:name=".RenderService$P6"
+            android:exported="false"
+            android:process=":render6" />
+        <service
+            android:name=".RenderService$P7"
+            android:exported="false"
+            android:process=":render7" />
+        <service
+            android:name=".RenderService$P8"
+            android:exported="false"
+            android:process=":render8" />
+        <service
+            android:name=".RenderService$P9"
+            android:exported="false"
+            android:process=":render9" />
+        <service
+            android:name=".RenderService$P10"
+            android:exported="false"
+            android:process=":render10" />
+        <service
+            android:name=".RenderService$P11"
+            android:exported="false"
+            android:process=":render11" />
+        <service
+            android:name=".RenderService$P12"
+            android:exported="false"
+            android:process=":render12" />
+        <service
+            android:name=".RenderService$P13"
+            android:exported="false"
+            android:process=":render13" />
+        <service
+            android:name=".RenderService$P14"
+            android:exported="false"
+            android:process=":render14" />
+        <service
+            android:name=".RenderService$P15"
+            android:exported="false"
+            android:process=":render15" />
+        <service
+            android:name=".RenderService$P16"
+            android:exported="false"
+            android:process=":render16" />
+
+        <service
+            android:name="org.torproject.jni.TorService"
+            android:exported="false"
+            tools:node="merge" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+</manifest>
