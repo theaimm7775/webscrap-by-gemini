@@ -2697,7 +2697,7 @@ class AIMDHostController:
     repeated 5xx/timeouts) or its robots.txt asks for a delay; caps lookahead so parallel pools never
     stall for tens of seconds after a transient error."""
     UNPACED = 200.0   # at this rate and above nothing is held back
-    PUSHBACK = 24.0   # the first push-back counts from here, however fast things were going
+    PUSHBACK = 16.0   # the first push-back counts from here, however fast things were going
     MAX_LOOKAHEAD = 3.0  # never pre-reserve future slots more than 3s out (stops 64+ thread herd stalls)
 
     def __init__(self, ai_step=1.0, min_rps=0.5, max_rps=5000.0):

@@ -117,11 +117,19 @@ final class BrowserEngine {
         this(context, 0);
     }
 
-    /** views: how many pages may load side by side; 0 allows high concurrency gated by live memory pressure. */
+    /** views: explicit max concurrent pages, or 0 to allow high concurrency (256) with a RAM-aware default recommendation. */
     BrowserEngine(Context context, int views) {
         app = context;
-        maxViews = views > 0 ? views : 256;
-        slots = new Semaphore(maxViews, true);
+        if (views > 0) {
+            maxViews = views;
+            slots = new Semaphore(views, true);
+        } else {
+            ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+            ((ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(info);
+            long gb = Math.round(info.totalMem / (1024.0 * 1024 * 1024));
+            maxViews = gb >= 7 ? 12 : gb >= 5 ? 8 : 3;
+            slots = new Semaphore(256, true);
+        }
     }
 
     int maxViews() {
